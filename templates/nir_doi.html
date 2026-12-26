@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Поиск DOI{% endblock %}
+{% block content %}
+<h1>Поиск DOI за {{ year }} год</h1>
+<section class="panel section-spaced" data-progress-url="{% url 'status' job.pk %}">
+  {% if not finished %}<div class="spinner" aria-hidden="true"></div>{% endif %}
+  <h2 id="doi-stage" aria-live="polite">{{ job.stage }}</h2>
+  <p class="muted" id="doi-count">Проверено {{ job.processed }} из {{ job.total }}</p>
+  {% for warning in job.warnings %}<p class="notice">{{ warning }}</p>{% endfor %}
+  <a class="secondary" href="{{ report_url }}">Вернуться к отчёту НИР</a>
+</section>
+{% endblock %}
+{% block script %}
+{% if not finished %}
+<script>
+  const progressUrl = document.querySelector('[data-progress-url]').dataset.progressUrl;
+  async function updateProgress() {
+    try {
+      const response = await fetch(progressUrl, {cache: 'no-store'});
+      if (response.ok) {
+        const job = await response.json();
+        if (job.finished) {
+          window.location.reload();
+          return;
+        }
+        document.getElementById('doi-stage').textContent = job.stage;
+        document.getElementById('doi-count').textContent = 'Проверено ' + job.processed + ' из ' + job.total;
+      }
+    } catch {
+      document.getElementById('doi-stage').textContent = 'Ожидаем ответа приложения';
+    }
+    setTimeout(updateProgress, 1800);
+  }
+  setTimeout(updateProgress, 1000);
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="two-col section-spaced">
+  <section class="panel">
+    <h2>Файл Excel</h2>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="return_to" value="{{ return_to }}">
+      <label for="xlsx">Таблица .xlsx</label>
+      <input type="file" name="xlsx" id="xlsx" accept=".xlsx" required>
+      {% if kind == 'teachers' %}
+      <input type="hidden" name="report_year" value="{{ year }}">
+      {% else %}
+      <label for="year">Год для строк, где он не указан</label>
+      <input type="number" name="year" id="year" value="{{ year }}" min="1900" max="2100" required>
+      {% endif %}
+      <button class="primary">{{ title }}</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Колонки в таблице</h2>
+    {% if kind == 'teachers' or kind == 'all' %}
+    <p><strong>Преподаватели</strong> — ФИО и AuthorID. Кафедра по желанию. Подходит файл «ID преподавателей 2026».</p>
+    {% endif %}
+    {% if kind == 'students' or kind == 'all' %}
+    <p><strong>Лист «Студенты»</strong> — ФИО. Год по желанию.{% if kind == 'students' %} Если лист в файле один, название листа может быть любым.{% endif %}</p>
+    {% endif %}
+    {% if kind == 'works' or kind == 'all' %}
+    <p><strong>Лист «Работы»</strong> — Тип, Название. Дополнительные колонки: Год, Участники, Описание, Ссылка, DOI, Код, Роль, Тип диссертации, Аспирант.</p>
+    <p class="fineprint">Участников перечисляйте через точку с запятой. Для участия в диссертации заполните участника, роль, тип диссертации и аспиранта. Повторная загрузка обновляет совпадающие записи. Если нужно менять название или состав участников, используйте постоянный код записи.</p>
+    <details><summary>Допустимые типы работ</summary><ul>{% for item in work_types %}<li>{{ item }}</li>{% endfor %}</ul></details>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

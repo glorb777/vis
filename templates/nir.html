@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Отчёт НИР{% endblock %}
+{% block content %}
+<h1>Отчёт НИР</h1>
+<p class="lead">Черновик годового отчёта кафедры по сохранённым публикациям и данным из Excel.</p>
+<section class="panel nir-controls section-spaced">
+  <form method="get" class="nir-filters">
+    <div><label for="report-year">Год отчёта</label><input id="report-year" name="year" type="number" min="1900" max="2100" value="{{ year }}" required></div>
+    <div>
+      <label for="report-author">Преподаватель</label>
+      <select name="author" id="report-author">
+        <option value="">Вся кафедра</option>
+        {% for teacher in teachers %}<option value="{{ teacher.pk }}" {% if teacher.pk == author_id %}selected{% endif %}>{{ teacher.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <input type="hidden" name="tab" value="{{ tab }}">
+    <button class="secondary">Применить</button>
+  </form>
+  <div class="action-nav">
+    <a href="{% url 'nir_download' %}?year={{ year }}&amp;author={{ author_id }}" class="primary">Скачать отчёт Word</a>
+    {% if doi_pending %}
+    <form action="{% url 'nir_find_doi' %}" method="post">
+      {% csrf_token %}{% include 'nir_filters_hidden.html' %}
+      <button class="secondary">Найти недостающие DOI</button>
+    </form>
+    {% endif %}
+    <a href="{% url 'excel_teachers' %}?return_to=nir&amp;year={{ year }}" class="secondary">Загрузить преподавателей</a>
+    <a href="{% url 'excel_students' %}?return_to=nir&amp;year={{ year }}" class="secondary">Загрузить студентов</a>
+    <a href="{% url 'excel_works' %}?return_to=nir&amp;year={{ year }}" class="secondary">Загрузить работы НИР</a>
+    <a href="#introduction" class="secondary">Введение</a>
+  </div>
+</section>
+<p class="muted">{{ rows|length }} записей за {{ year }} год · сохранённые проверки есть для {{ scanned }} из {{ selected|length }} преподавателей · в списке студентов {{ student_count }}.</p>
+{% if excluded %}<p class="muted">Не включено результатов eLibrary без подтверждения аффилиации за выбранный год: {{ excluded }}.</p>{% endif %}
+{% if incomplete %}<p class="muted">Для {{ incomplete }} преподавателей сохранены неполные проверки или результаты поиска только по журнальным статьям.</p>{% endif %}
+{% if not scanned %}<p class="notice">За выбранный год нет сохранённых результатов eLibrary. В отчёт попадут доступные сведения из Excel.</p>{% endif %}
+<nav class="category-nav" aria-label="Подразделы отчёта НИР">
+  {% for key, label in tabs %}
+  <a href="?year={{ year }}&amp;author={{ author_id }}&amp;tab={{ key }}" {% if key == tab %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% if tab == 'staff' %}
+  <section class="panel">
+    <h2>Преподаватели</h2>
+    <ul>{% for teacher in selected %}<li>{{ teacher.name }}{% if teacher.department %} · {{ teacher.department }}{% endif %}</li>{% empty %}<li>Справочник пуст.</li>{% endfor %}</ul>
+  </section>
+{% else %}
+  {% if tab == 'students' %}
+  <section class="panel section-bottom">
+    <h2>Список студентов</h2>
+    <ul>{% for student in students %}<li>{{ student }}</li>{% empty %}<li>В этой выборке пока нет студентов. Загрузите их список через Excel.</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  <section class="panel results-panel">
+    <div class="table-wrap"><table>
+      <thead><tr><th>Работа</th><th>Участники</th><th>Источник</th><th>DOI</th></tr></thead>
+      <tbody>
+      {% for row in visible_rows %}
+        <tr>
+          <td><strong>{{ row.title }}</strong><p class="journal">{{ row.category_label }}{% if row.role %} · {{ row.role }}{% endif %}</p>{% if row.description %}<p>{{ row.description }}</p>{% endif %}</td>
+          <td>{% if row.teachers %}<p><strong>Преподаватели</strong><br>{{ row.teachers|join:', ' }}</p>{% endif %}
+              {% if row.students %}<p><strong>Студенты</strong><br>{{ row.students|join:', ' }}</p>{% endif %}
+              {% if row.unmatched %}<p><strong>Роль не подтверждена</strong><br>{{ row.unmatched|join:', ' }}</p>{% endif %}
+              {% if row.aspirant %}<p>Аспирант: {{ row.aspirant }} · {{ row.degree }}</p>{% endif %}</td>
+          <td>
+            {% if row.source_url %}<a class="article-link" href="{{ row.source_url }}" target="_blank" rel="noopener noreferrer">{{ row.source }}</a>{% else %}{{ row.source }}{% endif %}
+            {% if row.record_id and ai_ready %}
+            <form class="inline-action" action="{% url 'nir_analyze' %}" method="post">
+              {% csrf_token %}{% include 'nir_filters_hidden.html' %}<input type="hidden" name="entry" value="{{ row.record_id }}">
+              <button type="submit" class="text-button">Уточнить с DeepSeek</button>
+            </form>
+            {% endif %}
+          </td>
+          <td class="doi-cell">
+            {% if row.doi %}
+              <a href="{{ row.doi_url }}" target="_blank" rel="noopener noreferrer">{{ row.doi }}</a>
+              <small class="doi-source">{{ row.doi_source }}</small>
+            {% elif row.doi_applicable %}нету{% else %}—{% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="4" class="empty">Записей в этом подразделе пока нет.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+{% endif %}
+<section class="panel section-spaced" id="introduction">
+  <h2>Введение</h2>
+  {% if introduction %}
+  <div class="ai-answer">{% for line in introduction %}<div>{{ line }}</div>{% endfor %}</div>
+  {% endif %}
+  <p class="muted">Сгенерируйте три строки для Word. В API отправляются год и количество записей по разделам.</p>
+  <form action="{% url 'nir_introduction' %}" method="post">
+    {% csrf_token %}{% include 'nir_filters_hidden.html' %}
+    {{ introduction_form.endpoint.label_tag }}{{ introduction_form.endpoint }}
+    <p class="fineprint">Подойдёт базовый адрес или полный адрес Chat Completions.</p>
+    {{ introduction_form.model.label_tag }}{{ introduction_form.model }}
+    {{ introduction_form.key.label_tag }}{{ introduction_form.key }}
+    <p class="fineprint">Ключ используется только для текущего запроса. Для DeepSeek подойдёт ключ из локальных настроек приложения.</p>
+    <div class="action-nav">
+      <button class="primary" name="action" value="generate">Сгенерировать введение</button>
+      <button class="secondary" name="action" value="save">Сохранить адрес и модель</button>
+    </div>
+  </form>
+</section>
+<section class="panel section-spaced" id="deepseek">
+  <h2>Анализ DeepSeek</h2>
+  {% if ai_ready %}
+    <p class="muted">Для анализа отчёта отправляются только итоговые числа по разделам. При анализе записи отправляются её название, тип, год и описание.</p>
+    <form action="{% url 'nir_analyze' %}" method="post">
+      {% csrf_token %}{% include 'nir_filters_hidden.html' %}
+      <button class="secondary">Проанализировать отчёт</button>
+    </form>
+  {% else %}
+    <p class="muted">Подключите API ключ DeepSeek. Поиск, импорт Excel и выгрузка Word доступны без ключа.</p>
+  {% endif %}
+  {% if analysis %}
+  <div class="ai-answer">
+    {% if analysis.title %}<strong>{{ analysis.title }}</strong>{% endif %}
+    <p>{{ analysis.text|linebreaksbr }}</p>
+    {% if analysis.proposal %}
+    <p><strong>Предлагаемое описание</strong><br>{{ analysis.suggestion|linebreaksbr }}</p>
+    <form action="{% url 'nir_apply' %}" method="post">{% csrf_token %}{% include 'nir_filters_hidden.html' %}
+      <input type="hidden" name="proposal" value="{{ analysis.proposal }}"><button class="primary">Сохранить описание в базе</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

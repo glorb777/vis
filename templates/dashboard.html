@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Поиск публикаций{% endblock %}
+{% block content %}
+<div class="heading-row">
+  <div><h1>Проверить автора</h1><p class="lead">Выберите преподавателя и период поиска в eLibrary.</p></div>
+</div>
+{% include 'search_tabs.html' %}
+<div class="action-nav">
+  <a class="secondary" href="{% url 'excel_teachers' %}">Загрузить преподавателей</a>
+  <a class="secondary" href="{% url 'excel_students' %}">Загрузить студентов</a>
+  <a class="secondary" href="{% url 'source_access' %}">{% if source_status.connected %}eLibrary подключена{% else %}Подключить eLibrary{% endif %}</a>
+</div>
+<div class="two-col">
+  <section class="panel">
+    <h2>Параметры поиска</h2>
+    <form method="post">
+      {% csrf_token %}{{ form.request_key }}
+      {{ form.non_field_errors }}
+      {{ form.author_id.label_tag }}{{ form.author_id }}{{ form.author_id.errors }}
+      <div class="form-row">
+        <div>{{ form.start_year.label_tag }}{{ form.start_year }}{{ form.start_year.errors }}</div>
+        <div>{{ form.end_year.label_tag }}{{ form.end_year }}{{ form.end_year.errors }}</div>
+      </div>
+      {{ form.source_mode.label_tag }}{{ form.source_mode }}{{ form.source_mode.errors }}
+      {% include 'interactive_source.html' %}
+      <p class="fineprint">Поиск собирает все типы публикаций. Между переходами приложение ждёт как минимум 10 секунд.</p>
+      <button class="primary">Начать проверку</button>
+    </form>
+  </section>
+  <aside class="panel">
+    <h2>Что означает оценка</h2>
+    <div class="legend">
+      <div><i class="dot green"></i><b>100 %</b><span>Автор и его ПГНИУ подтверждены</span></div>
+      <div><i class="dot amber"></i><b>50 %</b><span>Инициалы и ПГНИУ, требуется уточнение</span></div>
+      <div><i class="dot amber"></i><b>25 %</b><span>Подтверждён один признак</span></div>
+      <div><i class="dot gray"></i><b>0 %</b><span>Совпадение не найдено</span></div>
+    </div>
+    <p class="fineprint">При недостатке данных оценка не рассчитывается.</p>
+  </aside>
+</div>
+<section class="section-spaced">
+  <h2>Сохранённые профили</h2>
+  <div class="profile-grid">
+    {% for p in profiles %}
+    <a class="panel profile-card" href="{% url 'profile' p.teacher.author_id %}?start_year={{ p.start_year }}&amp;end_year={{ p.end_year }}&amp;type={{ category }}">
+      <b>{{ p.teacher.name }}</b><span>AuthorID {{ p.teacher.author_id }} · {{ p.start_year }}–{{ p.end_year }}</span>
+      <span>{{ p.results|length }} записей · {{ p.cached_at|date:'d.m.Y H:i' }}</span>
+      {% if p.last_error %}<span class="error-text">Последнее обновление не удалось</span>{% endif %}
+    </a>
+    {% empty %}<p class="muted">Профиль появится после первой проверки.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

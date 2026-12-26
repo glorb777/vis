@@ -1,0 +1,6 @@
+<nav class="category-nav" aria-label="Типы публикаций">
+  {% for key, label in search_tabs %}
+  <a href="?{% if start_year %}start_year={{ start_year }}&amp;end_year={{ end_year }}&amp;{% endif %}type={{ key }}"
+     {% if key == category %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>

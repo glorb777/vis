@@ -1,0 +1,15 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}Проверка аффилиаций{% endblock %} · ИСММЭ</title><link rel="stylesheet" href="/static/app.css"></head><body>
+<header><a class="brand" href="/" aria-label="На главную"><span class="brandmark">П</span><span>Публикации<span class="brand-sub">ПГНИУ · ИСММЭ</span></span></a><div class="header-right"><span class="local-badge">Локальный MVP</span>{% if user.is_authenticated %}<span class="username">{{user.username}}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-button">Выйти</button></form>{% endif %}</div></header>
+<link rel="stylesheet" href="/static/profiles.css"><link rel="stylesheet" href="/static/research.css">
+<main>
+{% if user.is_authenticated %}
+<nav class="workspace-nav" aria-label="Разделы приложения">
+  <a href="{% url 'home' %}" {% if active_area != 'nir' and active_area != 'umr' %}aria-current="page"{% endif %}>Поиск публикаций</a>
+  <a href="{% url 'nir' %}" {% if active_area == 'nir' %}aria-current="page"{% endif %}>Отчёт НИР</a>
+  <a href="{% url 'umr' %}" {% if active_area == 'umr' %}aria-current="page"{% endif %}>Формирование УМР</a>
+</nav>
+{% endif %}
+{% for message in messages %}<p role="status" class="{% if message.tags == 'error' %}error{% else %}notice notice-good{% endif %}">{{ message }}</p>{% endfor %}
+{% block content %}{% endblock %}
+</main><footer>ПГНИУ · Кафедра ИСММЭ</footer>
+{% block script %}{% endblock %}</body></html>

@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Формирование УМР{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/static/umr.css">
+<form class="umr" method="post" enctype="multipart/form-data" id="umr">
+  {% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="has_rows" value="1">
+  <div class="umr-heading">
+    <div><h1>Формирование УМР</h1><p class="lead">Отчёт об учебно-методической работе кафедры ИСММЭ</p></div>
+    <div class="umr-buttons"><button class="secondary" name="action" value="save">Сохранить</button><button class="primary" name="action" value="download">Скачать Word</button></div>
+  </div>
+  <section class="panel umr-input">
+    <div class="umr-fields">
+      <div><label for="science">Отчёт по науке · Excel</label><input type="file" name="science" id="science" accept=".xlsx" multiple></div>
+      <div><label for="start">Начало периода</label><input type="date" name="start" id="start" value="{{ start }}" required></div>
+      <div><label for="end">Конец периода</label><input type="date" name="end" id="end" value="{{ end }}" required></div>
+      <button class="primary" name="action" value="apply">Сформировать</button>
+    </div>
+    <p>{% if files %}Загружено · {{ files|join:", " }}. Новая загрузка заменит эти книги.{% else %}Выберите одну или несколько книг .xlsx с листами по годам. Дубли учитываются один раз.{% endif %}</p>
+    <div class="umr-remote"><span><a href="{{ url }}" target="_blank" rel="noopener">Повышение квалификации на сайте ПГНИУ ↗</a>{% if site_date %} · данные от {{ site_date }}{% endif %}</span><button name="action" value="refresh" class="text-button">Обновить с сайта</button></div>
+  </section>
+  <div class="umr-toolbar">
+    <label for="jump">К разделу</label>
+    <select id="jump">{% for s in sections %}<option value="section-{{ s.number }}">{{ s.number }}. {{ s.title|truncatechars:54 }}</option>{% endfor %}</select>
+    <span>1–7 · сбор и проверка</span><span>8–11 · вручную</span>
+  </div>
+  <p class="umr-help">В Word попадут отмеченные строки, ваш текст и дополнения за выбранный период. Строки с неточной датой или статусом проверьте перед включением. Дополнения хранятся отдельно для каждого периода.</p>
+  {% for s in sections %}
+  <section class="panel umr-section" id="section-{{ s.number }}">
+    <div class="umr-body">
+      <h2>{{ s.number }}. {{ s.title }}</h2>
+      <p class="umr-guide">{{ s.guide }}</p>
+      {% if s.staff %}
+      <details class="umr-list"><summary>Для сверки · {{ s.staff|length }} преподавателей с курсами за выбранные годы</summary>
+        <p>Это список прошедших обучение. Ставки и штатный состав по нему не рассчитываются.</p>
+        <p>{% for role,count in s.positions %}{{ role|capfirst }} — {{ count }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        <div class="umr-scroll">{% for person,role in s.staff %}<div>{{ person }} · {{ role }}</div>{% endfor %}</div>
+      </details>
+      {% endif %}
+      {% for part in s.parts %}
+        {% if part.rows %}
+        <details class="umr-list" {% if part.rows|length <= 4 %}open{% endif %}>
+          <summary>{% if part.title %}{{ part.key }}. {{ part.title }}{% else %}Записи за период{% endif %} <span class="umr-total">{{ part.count }} из {{ part.rows|length }}</span></summary>
+          <div class="umr-checks"><button class="text-button" type="button" data-check="all">Выбрать все</button><button class="text-button" type="button" data-check="none">Снять отметки</button></div>
+          <div class="umr-scroll">
+          {% for r in part.rows %}
+            <div class="umr-row">
+              <label><input type="checkbox" name="include" value="{{ r.id }}" {% if r.checked %}checked{% endif %}>
+                <span><b>{{ r.cells.0 }}</b> · {{ r.cells.1 }}{% for v in r.cells|slice:"2:" %}{% if v %} · {{ v }}{% endif %}{% endfor %}
+                <small>{{ r.source }}{% if r.display_year and r.part != '3' %} · {{ r.display_year }} г.{% endif %}{% if r.warning %} <em>{{ r.warning }}</em>{% endif %}</small></span>
+              </label>
+              {% if part.key == '3' %}<select name="code_{{ r.id }}" aria-label="Направление курса {{ r.cells.0 }}"><option value="">Отдельным списком</option>{% for key,name in codes.items %}<option value="{{ key }}" {% if key == r.code %}selected{% endif %}>{{ key }} · {{ name }}</option>{% endfor %}</select>{% endif %}
+            </div>
+          {% endfor %}
+          </div>
+        </details>
+        {% elif part.title %}<h3>{{ part.key }}. {{ part.title }}</h3>{% endif %}
+        {% if part.title %}
+        <details class="umr-subnote" {% if part.note or part.extra %}open{% endif %}>
+          <summary>Дополнить {{ part.key }}</summary>
+          <textarea name="subnote_{{ part.key }}" aria-label="Текст пункта {{ part.key }}" rows="2" maxlength="20000" placeholder="{{ part.title }}">{{ part.note }}</textarea>
+          {% if part.extra %}<b>{{ part.extra.name }}</b><div class="umr-scroll">{% for row in part.extra.table %}<p>{{ row|join:" · " }}</p>{% endfor %}</div>
+          <label class="umr-remove"><input type="checkbox" name="remove_{{ part.key }}"> Убрать таблицу из {{ part.key }}</label>{% endif %}
+        </details>
+        {% endif %}
+      {% endfor %}
+      <label for="note_{{ s.number }}">Текст раздела</label>
+      <textarea id="note_{{ s.number }}" name="note_{{ s.number }}" rows="3" maxlength="20000" placeholder="{{ s.placeholder }}">{{ s.text }}</textarea>
+    </div>
+    <aside>
+      <label for="extra_{{ s.number }}">Дополнить пункт {{ s.number }}</label>
+      {% if s.has_sub %}<select name="target_{{ s.number }}" aria-label="Куда добавить таблицу в разделе {{ s.number }}">
+      <option value="{{ s.number }}">В конец раздела {{ s.number }}</option>
+      {% for part in s.parts %}<option value="{{ part.key }}" {% if part.key == s.target %}selected{% endif %}>{{ part.key }}. {{ part.title }}</option>{% endfor %}
+      </select>{% endif %}
+      <input id="extra_{{ s.number }}" name="extra_{{ s.number }}" type="file" accept=".xlsx">
+      <p>Отдельный Excel за этот период. На первом листе укажите заголовки, ниже — данные для этого пункта. До 8 столбцов.</p>
+      {% if s.extra %}<details><summary>{{ s.extra.name }}</summary><div class="umr-scroll">{% for row in s.extra.table %}<p>{{ row|join:" · " }}</p>{% endfor %}</div></details>
+      <label class="umr-remove"><input type="checkbox" name="remove_{{ s.number }}"> Убрать таблицу</label>{% endif %}
+      <button class="secondary" name="action" value="save" formaction="#section-{{ s.number }}">Сохранить дополнения</button>
+    </aside>
+  </section>
+  {% endfor %}
+  <div class="umr-buttons"><a href="#umr">К началу ↑</a><button class="secondary" name="action" value="save">Сохранить</button><button class="primary" name="action" value="download">Скачать Word</button></div>
+  <p id="umr-status" role="status"></p>
+</form>
+{% endblock %}
+{% block script %}<script src="/static/umr.js"></script>{% endblock %}

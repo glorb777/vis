@@ -1,0 +1,36 @@
+.umr-heading,.umr-buttons,.umr-remote,.umr-toolbar,.umr-checks{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.umr-heading,.umr-remote{justify-content:space-between}
+.umr-heading{margin-bottom:24px}.umr-heading h1{margin-bottom:7px}
+.umr-fields{display:grid;grid-template-columns:minmax(210px,1fr) 172px 172px auto;align-items:end;gap:14px}
+.umr-fields label,.umr-section aside>label:first-child,.umr-toolbar label{margin-top:0}
+.umr-fields input{height:48px}.umr label{color:#344e69}
+.umr-input p,.umr-remote,.umr-help,.umr-section aside p,.umr-list p{font-size:13px;color:#53697f}
+.umr-remote{border-top:1px solid #e3eaf1;padding-top:13px}
+.umr .text-button{font-weight:600;color:#185eab;padding:3px 0}
+.umr-toolbar{margin:23px 0 12px}.umr-toolbar label{margin-bottom:0}.umr-toolbar select{max-width:460px;min-height:40px;padding:8px 10px}
+.umr-toolbar span{font-size:13px;color:#435e78;background:#e6eef7;border-radius:6px;padding:6px 10px}
+.umr-section{display:grid;grid-template-columns:minmax(0,1fr) 280px;align-items:start;gap:30px;margin-bottom:18px;scroll-margin-top:15px}
+.umr-section aside{padding:17px 18px;background:#f4f7fb;border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.umr-section aside input[type=file]{background:white;width:100%;padding:10px 7px}
+.umr-section aside .secondary{width:100%;font-size:13px;padding:9px;min-height:39px;margin-top:10px}
+.umr-section h3{font-size:14px;font-weight:600;margin:12px 0;color:#3c546c}
+.umr-guide{font-size:14px;color:#51677f;margin:10px 0 16px}
+.umr textarea{display:block;width:100%;border:1px solid #cbd8e4;border-radius:7px;resize:vertical;min-height:76px;font:14px/1.5 "Segoe UI",sans-serif;padding:11px;color:#183550}
+.umr textarea:focus{outline:3px solid #d8e8fb;border-color:#6c9cda}
+.umr-section summary{cursor:pointer;font-size:14px;font-weight:600;color:#214f80;overflow-wrap:anywhere}
+.umr-list{border:1px solid #dce6f0;border-radius:8px;padding:12px 14px;margin:10px 0}
+.umr-total{white-space:nowrap;font-size:12px;background:#eaf2fc;padding:3px 8px;border-radius:6px;display:inline-block;margin-left:5px}
+.umr-scroll{max-height:365px;overflow:auto;overflow-wrap:anywhere;font-size:13px}
+.umr-row{border-top:1px solid #e3ebf2;padding:10px 6px 10px 0}
+.umr-checks{padding:8px 0}.umr-row label,.umr-remove{display:flex;align-items:flex-start;gap:10px;margin:0;font-weight:400;cursor:pointer}
+.umr input[type=checkbox]{width:16px;height:16px;min-height:16px;margin:2px 0;flex:none;accent-color:#1e62ab}
+.umr-row small{display:block;color:#60788d;font-size:12px;margin-top:3px}
+.umr-row em{color:#93550d;font-style:normal;margin-left:6px}
+.umr-row select{margin:6px 0 0 25px;max-width:calc(100% - 25px);padding:5px;min-height:32px;font-size:13px}
+.umr-buttons{justify-content:flex-end}
+.umr-subnote{margin:5px 0 16px;padding-left:10px;border-left:2px solid #d5e4f5}
+.umr-subnote summary{font-size:13px}.umr-subnote textarea,.umr-subnote .umr-scroll{margin:8px 0}
+.umr-section aside select{margin-bottom:9px;font-size:13px}
+#umr-status:not(:empty){position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#183550;color:white;padding:12px 20px;border-radius:8px;z-index:4}
+@media(max-width:940px){.umr-fields{grid-template-columns:1fr 1fr}.umr-section{grid-template-columns:minmax(0,1fr);gap:16px}.umr-section aside{max-width:100%}}
+@media(max-width:560px){.umr-fields{grid-template-columns:minmax(0,1fr)}.umr .panel{padding:18px}.umr-buttons{justify-content:flex-start}.umr .primary,.umr .secondary{padding:10px}.umr h1{font-size:27px}.umr-toolbar select{width:100%}}
